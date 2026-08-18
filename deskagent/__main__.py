@@ -58,33 +58,52 @@ OPTIONAL_MODULES: tuple[tuple[str, str, str], ...] = (
 )
 
 
+def _add_global_options(parser: argparse.ArgumentParser, *, default: Any = None) -> None:
+    """The options that apply to every subcommand, wherever they are typed."""
+    parser.add_argument(
+        "-p",
+        "--profile",
+        default=default,
+        help="provider profile from profiles/ (default: DESKAGENT_PROFILE or config/default.yaml)",
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=("DEBUG", "INFO", "WARNING", "ERROR"),
+        default=default,
+        help="override logging.level for this run",
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="deskagent",
         description="Desktop assistant that sees your screen and points at what it means.",
     )
     parser.add_argument("--version", action="version", version=f"deskagent {__version__}")
-    parser.add_argument(
-        "-p",
-        "--profile",
-        help="provider profile from profiles/ (default: DESKAGENT_PROFILE or config/default.yaml)",
-    )
-    parser.add_argument(
-        "--log-level",
-        choices=("DEBUG", "INFO", "WARNING", "ERROR"),
-        help="override logging.level for this run",
-    )
+    _add_global_options(parser)
+
+    # The same options again on every subcommand, because ``deskagent listen -p
+    # mine`` is the order people type and argparse only accepts an option where it
+    # was declared. ``SUPPRESS`` is what lets both orders work: with an ordinary
+    # default, the subcommand would write its own ``None`` over a profile that was
+    # given before it, and ``deskagent -p mine listen`` would silently lose the
+    # profile and run against the default provider.
+    shared = argparse.ArgumentParser(add_help=False)
+    _add_global_options(shared, default=argparse.SUPPRESS)
 
     sub = parser.add_subparsers(dest="command")
 
-    config_cmd = sub.add_parser("config", help="print the effective configuration")
+    config_cmd = sub.add_parser(
+        "config", help="print the effective configuration", parents=[shared]
+    )
     config_cmd.add_argument("--json", action="store_true", help="emit JSON instead of YAML")
     config_cmd.add_argument("--section", help="print only one section, e.g. provider")
 
-    sub.add_parser("doctor", help="check dependencies and platform support")
+    sub.add_parser("doctor", help="check dependencies and platform support", parents=[shared])
 
     demo = sub.add_parser(
         "demo-annotate",
+        parents=[shared],
         help="draw every annotation shape on your screen and keep it there for a moment",
         description=(
             "Draws the annotation shapes at known fractions of the screen. Use "
@@ -113,6 +132,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     ask = sub.add_parser(
         "ask",
+        parents=[shared],
         help="ask one question about what is on your screen, in text",
         description=(
             "One turn, typed instead of spoken: deskagent looks at your desktop, "
@@ -145,6 +165,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     listen = sub.add_parser(
         "listen",
+        parents=[shared],
         help="run in the tray: say the wake phrase or hold the orb, and be answered out loud",
         description=(
             'The session. Say the wake phrase -- "hey deskagent" unless you have '

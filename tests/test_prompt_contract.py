@@ -25,7 +25,7 @@ from typing import Any, get_args
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from deskagent.core.tools import TOOL_NAMES
+from deskagent.core.tools import DRAWABLE_TARGETS, TOOL_NAMES
 from deskagent.overlay.shapes import Shape, Target
 
 # Substituted by the agent before the prompt is sent. A new placeholder that
@@ -91,11 +91,15 @@ def test_every_shape_the_app_can_draw_is_offered_to_the_model(code_spans):
 
 
 def test_every_way_of_naming_a_target_is_offered_to_the_model(code_spans):
-    # ``ui_id`` and ``text`` are only ever shown inside their example payloads,
-    # so the coverage question is which types the examples demonstrate.
+    # The prompt shows target types only inside example payloads, so what the
+    # examples demonstrate *is* what the model will use. It must match the schema's
+    # own list rather than everything the validator accepts: ``ui_id`` and ``text``
+    # parse fine and resolve to nothing, and a prompt that teaches them costs a
+    # round trip per pointing turn. Widening DRAWABLE_TARGETS fails this until the
+    # prompt demonstrates the new kind too.
     demonstrated = {json.loads(span)["type"] for span in code_spans if span.startswith("{")}
 
-    assert demonstrated == _tags(Target)
+    assert demonstrated == set(DRAWABLE_TARGETS)
 
 
 def test_the_targets_the_prompt_demonstrates_are_valid(code_spans):

@@ -108,20 +108,27 @@ class ToolResult:
 # full JSON Schema is ~2,300 tokens -- twice the cost of a screenshot, paid on
 # every request forever. This flat shape costs a tenth of that; pydantic still
 # does the real validation, and a test compares the two so neither can drift.
+# The target kinds the app can actually place. ``ui_id`` and ``text`` are accepted
+# by :class:`deskagent.overlay.shapes.Target` and drawn by nothing: ``NormResolver``
+# returns ``None`` for both until the grounding layer that looks them up exists.
+#
+# Offering them anyway is not free, and the cost was measured against a real
+# provider rather than guessed: the model reaches for ``text`` first, every time,
+# is told the mark could not be placed, and spends a whole extra request (~4k
+# tokens, several seconds of somebody waiting for an answer out loud) arriving at
+# a position it could have sent first. Same reasoning as ``tool_specs`` withholding
+# ``read_ui_tree`` where it cannot work. Widening this tuple is how the grounding
+# layer turns them back on; the prompt-contract tests fail until the prompt agrees.
+DRAWABLE_TARGETS: tuple[str, ...] = ("norm_rect", "norm_point")
+
 _TARGET_SCHEMA: dict[str, Any] = {
     "type": "object",
     "description": (
-        "What to point at. ui_id and text land on the real control; norm_point and "
-        "norm_rect are your own estimate and get snapped to a nearby control."
+        "What to point at, as fractions of the last screenshot. This is your own "
+        "estimate and is drawn exactly where you say, so read it off the image."
     ),
     "properties": {
-        "type": {"type": "string", "enum": ["ui_id", "text", "norm_rect", "norm_point"]},
-        "id": {"type": "string", "description": "ui_id: an element id from read_ui_tree"},
-        "query": {"type": "string", "description": "text: the visible text to find"},
-        "occurrence": {
-            "type": "integer",
-            "description": "text: which match to use when several are identical, 1 is the first",
-        },
+        "type": {"type": "string", "enum": list(DRAWABLE_TARGETS)},
         "x": {"type": "number", "description": "norm_point/norm_rect: 0-1 across the screenshot"},
         "y": {"type": "number", "description": "norm_point/norm_rect: 0-1 down the screenshot"},
         "w": {"type": "number", "description": "norm_rect: width as a 0-1 fraction"},
@@ -189,8 +196,9 @@ _SPECS: tuple[ToolSpec, ...] = (
         name="read_ui_tree",
         description=(
             "List the controls of the focused window as text, with an id for each one. "
-            "Use the ids as ui_id targets in annotate: they are exact, unlike a position "
-            "you estimate from a screenshot. Not available on every platform."
+            "Reading a control's own name is surer than reading it off a screenshot, so "
+            "use it to know what a window contains; you still point with norm_rect or "
+            "norm_point. Not available on every platform."
         ),
         parameters={"type": "object", "properties": {}},
     ),

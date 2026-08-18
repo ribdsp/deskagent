@@ -24,6 +24,7 @@ import pytest
 from PIL import Image
 
 from deskagent.core.tools import (
+    DRAWABLE_TARGETS,
     MAX_TOOL_TEXT_CHARS,
     TOOL_NAMES,
     Host,
@@ -155,10 +156,20 @@ class TestTheSchemaMatchesTheValidator:
     def test_every_shape_the_validator_accepts_is_offered(self, shape_schema):
         assert set(shape_schema["properties"]["type"]["enum"]) == _tags(Shape)
 
-    def test_every_target_the_validator_accepts_is_offered(self, shape_schema):
+    def test_only_the_targets_the_app_can_place_are_offered(self, shape_schema):
+        # Not every target the validator accepts: ``ui_id`` and ``text`` are parsed
+        # and then resolved by nothing, so offering them buys a round trip in which
+        # the model is told the mark could not be placed. See DRAWABLE_TARGETS.
         offered = shape_schema["properties"]["target"]["properties"]["type"]["enum"]
 
-        assert set(offered) == _tags(Target)
+        assert set(offered) == set(DRAWABLE_TARGETS)
+
+    def test_every_target_offered_is_one_the_validator_knows(self, shape_schema):
+        # The direction that still has to hold absolutely: a kind the schema invents
+        # is rejected by pydantic, so the shape is lost after the model sent it.
+        offered = shape_schema["properties"]["target"]["properties"]["type"]["enum"]
+
+        assert set(offered) <= _tags(Target)
 
     def test_the_shape_fields_offered_are_real_fields(self, shape_schema):
         unknown = set(shape_schema["properties"]) - _field_names(Shape) - {"start", "end"}
