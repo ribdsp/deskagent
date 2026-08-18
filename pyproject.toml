@@ -1,0 +1,208 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deskagent"
+version = "0.1.0"
+description = "Desktop AI assistant that sees your screen, answers by voice, and points at what it means."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["desktop-assistant", "screen-understanding", "voice", "overlay", "llm"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS :: MacOS X",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Graphics :: Capture :: Screen Capture",
+]
+
+# Core = everything needed for text-in / annotate-out. Voice, OCR and precise
+# UI trees are opt-in extras so a first install stays small and reliable.
+dependencies = [
+  "PySide6-Essentials>=6.7",
+  "qasync>=0.27",
+  "httpx>=0.27",
+  "pydantic>=2.7",
+  "PyYAML>=6.0",
+  "python-dotenv>=1.0",
+  "mss>=9.0",
+  "pillow>=10.0",
+  "numpy>=1.24",
+  "psutil>=5.9",
+  "rapidfuzz>=3.6",
+  "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# Microphone, VAD, cloud/offline speech. soundfile is here because edge-tts only
+# ever returns MP3 and this project has no transcoder: without a decoder the free
+# voice installs cleanly and then cannot make a sound.
+voice = [
+  "sounddevice>=0.4.6",
+  "edge-tts>=6.1",
+  "soundfile>=0.12",
+]
+# Wake word + offline speech-to-text (shares one small Whisper model).
+wakeword = [
+  "sounddevice>=0.4.6",
+  "webrtcvad-wheels>=2.0.11",
+  "faster-whisper>=1.0",
+]
+# On-screen text detection used to snap annotations onto real widgets.
+ocr = [
+  "rapidocr-onnxruntime>=1.3",
+]
+# Native accessibility trees for pixel-exact targets.
+uia = [
+  "comtypes>=1.4; sys_platform == 'win32'",
+  "pyobjc-framework-ApplicationServices>=10.0; sys_platform == 'darwin'",
+  "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+  "python-xlib>=0.33; sys_platform == 'linux'",
+]
+# Global hotkeys and (opt-in) synthetic input for control mode.
+control = [
+  "pynput>=1.7",
+]
+cuda = [
+  "nvidia-cublas-cu12; sys_platform != 'darwin'",
+  "nvidia-cudnn-cu12>=9.0; sys_platform != 'darwin'",
+]
+dev = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+  "pytest-cov>=5.0",
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "types-PyYAML>=6.0",
+  "types-psutil>=5.9",
+]
+
+[project.scripts]
+deskagent = "deskagent.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/ribdsp/deskagent"
+Issues = "https://github.com/ribdsp/deskagent/issues"
+
+[tool.setuptools.packages.find]
+include = ["deskagent*"]
+
+[tool.setuptools.package-data]
+deskagent = ["py.typed"]
+
+# ---------------------------------------------------------------------------
+# Tooling
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RET", "ARG", "PTH", "RUF"]
+ignore = [
+  "B008",   # dependency-injection style defaults are used deliberately
+  "RUF001", # non-ASCII characters appear in overlay glyphs and docs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG001", "ARG002"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+  "integration: hits a real provider or device; skipped unless --run-integration",
+  "gui: needs a display / Qt event loop",
+]
+filterwarnings = ["error::DeprecationWarning:deskagent.*"]
+
+[tool.coverage.run]
+# The 80% bar is enforced on logic that can fail silently, not on GUI glue. Audio
+# belongs on the enforced side: a voice detector that never fires is the purest
+# example there is of a silent failure, and it is all frame arithmetic. Device and
+# network glue inside these packages carries ``pragma: no cover`` instead.
+source = [
+  "deskagent/core",
+  "deskagent/vision",
+  "deskagent/llm",
+  "deskagent/speech",
+  "deskagent/control",
+  # Not a package, but the retry and error-classification logic every provider
+  # endpoint shares. It used to live inside llm/, and moving it out must not
+  # quietly move it off the enforced side of the bar.
+  "deskagent.provider",
+]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
+
+[tool.mypy]
+python_version = "3.10"
+# Pydantic's own plugin, because without it every ``Field(<default>, ...)`` reads
+# as a required argument and half of config.py looks broken to mypy.
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+# Windows-only C extensions with no stubs. They are imported inside functions on
+# the Windows path only, so the other platforms never reach them at all.
+module = ["win32api", "win32con", "win32gui", "win32process", "comtypes.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# qasync ships no py.typed. It contributes one call -- QEventLoop(app) -- so the
+# cost of it being untyped is a single line, not a hole in the type coverage.
+module = ["qasync"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# webrtcvad is a C extension with no stubs, behind the [wakeword] extra. It is
+# reached through one wrapper class whose own signature is typed, and it does not
+# even export its exception type, so there is nothing here for mypy to check.
+module = ["webrtcvad"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# sounddevice ships no py.typed either, and lives behind the [voice] extra. It
+# contributes one call -- RawInputStream(...) -- inside a factory whose return
+# type is the InputStream protocol, so the untyped surface stops at that line.
+module = ["sounddevice"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# faster-whisper has no stubs and sits behind the [wakeword] extra. Its whole
+# surface here is WhisperModel(...) and model.transcribe(...), both inside one
+# module that hands back a typed Transcript, so nothing untyped escapes it.
+module = ["faster_whisper"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The voice side of the [voice] extra, none of it shipping stubs. edge-tts is one
+# Communicate(...).stream() loop, and soundfile/miniaudio are one read() each --
+# all three inside functions that return the typed Audio dataclass, so the untyped
+# surface stops at those lines. miniaudio is not even a declared dependency: it is
+# the second MP3 decoder tried, used if somebody happens to have it.
+module = ["edge_tts", "soundfile", "miniaudio"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# ignores in this module are load-bearing on Linux and redundant on Windows.
+# Whichever platform CI checks from, one of the two would be an error.
+module = ["deskagent.platformx.windows"]
+warn_unused_ignores = false

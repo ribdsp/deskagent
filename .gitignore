@@ -1,0 +1,59 @@
+# ---------------------------------------------------------------------------
+# Secrets & private configuration
+# ---------------------------------------------------------------------------
+# API keys live ONLY in the environment / .env, never in YAML.
+.env
+.env.*
+!.env.example
+
+# Personal provider profiles are private by default. Only example.yaml ships.
+profiles/*.yaml
+profiles/*.yml
+!profiles/example.yaml
+
+# Local user overrides and recorded consent
+deskagent.local.yaml
+deskagent.local.yml
+consent.json
+
+# ---------------------------------------------------------------------------
+# Runtime artifacts (may contain screen content or transcripts)
+# ---------------------------------------------------------------------------
+logs/
+captures/
+models/
+*.log
+*.wav
+!tests/fixtures/*.wav
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# OS & editors
+# ---------------------------------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/

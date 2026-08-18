@@ -1,0 +1,12 @@
+# Line endings are normalised to LF in the repository and converted on checkout,
+# so a contributor on Windows and one on Linux produce the same diff for the same
+# edit. Without this, the first commit from either platform rewrites every file.
+* text=auto
+
+# Binary, and must never be line-ending converted or shown as a text diff.
+*.png binary
+*.jpg binary
+*.ico binary
+*.gif binary
+*.wav binary
+*.onnx binary

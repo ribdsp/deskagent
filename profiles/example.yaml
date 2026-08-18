@@ -1,0 +1,40 @@
+# Example provider profile.
+#
+# Copy this file to profiles/<yourname>.yaml and edit. Everything except
+# profiles/example.yaml is gitignored, so your own endpoint and model slugs
+# never leave your machine.
+#
+# Run with:  deskagent --profile <yourname>
+#
+# Any OpenAI-compatible endpoint works here: OpenAI, a self-hosted gateway,
+# vLLM, llama.cpp server, LM Studio, Ollama (/v1), OpenRouter, ...
+
+provider:
+  kind: openai_compat
+  base_url: ${DESKAGENT_BASE_URL:-https://api.openai.com}
+  api_key_env: DESKAGENT_API_KEY
+
+models:
+  vision: gpt-4o
+  chat: gpt-4o-mini
+  stt: whisper-1
+  tts: tts-1
+
+speech:
+  tts:
+    voice: alloy
+
+# A fully local setup needs no key at all:
+#
+# provider:
+#   kind: openai_compat
+#   base_url: http://127.0.0.1:11434
+#   api_key_env: DESKAGENT_API_KEY
+# models:
+#   vision: qwen2.5vl
+#   chat: qwen2.5
+# speech:
+#   stt: { backend: local, local_model: base }
+#   tts: { backend: os }
+# privacy:
+#   local_only: true

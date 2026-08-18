@@ -1,0 +1,164 @@
+# deskagent defaults. Safe to commit: no secrets, no personal endpoints.
+#
+# Precedence (lowest to highest):
+#   config/default.yaml  <  profiles/<name>.yaml  <  environment / .env  <  CLI flags
+#
+# API keys are NEVER read from YAML. Point `api_key_env` at an environment
+# variable name instead; see .env.example.
+
+profile: example
+
+provider:
+  # openai_compat = /v1/chat/completions (works with OpenAI, most gateways,
+  #                 llama.cpp server, vLLM, LM Studio, Ollama /v1, ...)
+  # anthropic     = /v1/messages
+  kind: openai_compat
+  base_url: https://api.openai.com
+  api_key_env: DESKAGENT_API_KEY
+  # Extra headers, e.g. { HTTP-Referer: ... }. Values may use ${ENV_VAR}.
+  headers: {}
+  timeout_s: 120
+  connect_timeout_s: 10
+  max_retries: 2
+
+models:
+  # Turns that include a screenshot.
+  vision: gpt-4o
+  # Cheap model for follow-ups that need no picture.
+  chat: gpt-4o-mini
+  stt: whisper-1
+  tts: tts-1
+
+agent:
+  system_prompt_path: config/prompts/system.md
+  # Hard ceiling enforced in code, not just asked for in the prompt.
+  max_captures_per_turn: 2
+  max_tool_iterations: 6
+  temperature: 0.2
+  max_output_tokens: 900
+  # Words the model is told to aim for in a spoken answer.
+  target_answer_words: 60
+  include_window_list: true
+  history_turns: 6
+
+vision:
+  # Long edge of the uploaded image. 1280 keeps a full-HD screen readable at
+  # roughly 1.2k image tokens.
+  max_image_long_edge: 1280
+  image_format: png
+  jpeg_quality: 80
+  # Screenshots stay in memory unless you turn this on.
+  save_captures: false
+  capture_dir: captures
+
+grounding:
+  # A model-estimated point within this radius of a detected widget snaps onto
+  # it. This is what makes the circle land on the button instead of near it.
+  snap_radius_px: 48
+  # auto = use it when the optional extra is installed
+  ocr: auto
+  ui_tree: auto
+  # rapidfuzz score (0-100) required for a text target to count as a match.
+  text_match_min_score: 70
+  # When nothing can be resolved, explain verbally instead of pointing at a guess.
+  fallback_to_verbal: true
+
+overlay:
+  default_ttl_ms: 9000
+  max_shapes: 24
+  # Windows can hide the overlay from screen capture natively; elsewhere the
+  # overlay is hidden for the moment of the capture instead.
+  exclude_from_capture: true
+  theme: graphite
+  click_through: true
+
+speech:
+  input_device: null
+  output_device: null
+  sample_rate: 16000
+  vad:
+    # webrtcvad aggressiveness 0-3
+    aggressiveness: 2
+    start_ms: 200
+    silence_ms: 700
+    min_utterance_ms: 350
+    max_utterance_ms: 15000
+  stt:
+    # cloud = provider /v1/audio/transcriptions, local = faster-whisper
+    backend: cloud
+    # null lets the model auto-detect
+    language: null
+    local_model: tiny
+    local_compute_type: int8
+  tts:
+    # cloud = provider /v1/audio/speech, edge = edge-tts, os = platform voice
+    backend: cloud
+    voice: alloy
+    speed: 1.0
+    # Speak sentence 1 while sentence 2 is still being synthesised.
+    sentence_pipeline: true
+    # Stop talking the moment the user starts.
+    barge_in: true
+
+wake:
+  enabled: true
+  # Free text: change these to anything you like.
+  phrases:
+    - hey deskagent
+    - hai deskagent
+  min_score: 82
+  cooldown_ms: 1500
+  # Never wake on our own voice.
+  mute_while_speaking: true
+
+hotkeys:
+  push_to_talk: ctrl+alt+space
+  cancel: esc
+  toggle_listening: ctrl+alt+d
+
+privacy:
+  # Refuse to talk to any remote endpoint; forces local STT/TTS and a local model.
+  local_only: false
+  # Visible indicator whenever the screen is read.
+  capture_indicator: true
+  # Windows belonging to these processes are never captured.
+  process_blocklist:
+    - 1password
+    - bitwarden
+    - keepass
+    - keepassxc
+    - lastpass
+    - dashlane
+  # Rectangles (physical desktop pixels) blurred before upload.
+  redact_zones: []
+
+control:
+  # Off by default. Turning it on requires typed consent in Settings.
+  enabled: false
+  # Every action is previewed on screen and confirmed before it runs.
+  # This cannot be disabled from config.
+  require_confirmation: true
+  max_actions_per_minute: 6
+  # Additional processes control may never touch, on top of the hard-coded list.
+  process_blocklist: []
+
+ui:
+  # auto follows the OS language
+  language: auto
+  orb:
+    enabled: true
+    size_px: 56
+    opacity: 0.92
+    # null = bottom-right of the primary screen on first run
+    position: null
+  transcript:
+    show_on_answer: true
+    max_lines: 200
+  start_minimised: false
+
+logging:
+  level: INFO
+  dir: logs
+  # Never write API keys or full transcripts of screen text to disk.
+  redact_secrets: true
+  jsonl: true
