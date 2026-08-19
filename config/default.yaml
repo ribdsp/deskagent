@@ -1,0 +1,76 @@
+# Defaults for every install. Safe to commit: no endpoints, no keys.
+# A profile in profiles/ overrides these; the environment overrides both.
+
+panel:
+  # Starting width in logical pixels. Dragging the left edge changes it and the
+  # new width is remembered.
+  width: 420
+  edge: right
+  # Global hotkey to show/hide the panel. Reopening from the tray works too.
+  hotkey: Alt+Space
+
+provider:
+  # Which gateway to talk to. Null here on purpose: the endpoint belongs to a
+  # profile, and a default endpoint is how a request ends up somewhere nobody
+  # intended. DESKAGENT_BASE_URL overrides whatever the profile says.
+  baseUrl: null
+  # responses | chat_completions -- /v1/responses covers streaming, reasoning
+  # summaries, web search and tool calls through one endpoint; the other is the
+  # fallback for gateways that only speak chat completions.
+  api: responses
+  timeoutMs: 120000
+
+model:
+  # Slugs are gateway-specific and belong in a profile, not here.
+  chat: null
+  transcribe: null
+  speak: null
+  image: null
+  video: null
+
+  temperature: 0.7
+  maxOutputTokens: 4096
+  # Ask the provider to stream a summary of its reasoning.
+  reasoningSummary: auto
+
+agent:
+  # Hard ceiling on screenshots the model may take in one turn. The third call is
+  # refused with an explanation the model can act on, which is what keeps a
+  # screen-heavy conversation affordable.
+  maxCapturesPerTurn: 2
+  # Screenshots are downscaled to this longest side before leaving the machine.
+  captureMaxEdge: 1280
+  maxToolCallsPerTurn: 12
+
+permission:
+  # Reading window titles, screenshots, clipboard and allowed files. Still asks
+  # before the first use; the grant can then be scoped.
+  readTier: ask
+  # Typing, clicking, running commands, writing files. Off until you turn it on,
+  # and every action needs its own confirmation even then.
+  writeTier: off
+  # Kills write tier for the rest of the session.
+  panicHotkey: Escape Escape
+  fileRoots: []
+  # Never captured, never typed into, never acted on.
+  processBlocklist:
+    - keepass
+    - bitwarden
+    - 1password
+    - lastpass
+  # Rectangles blacked out of every screenshot, in logical pixels.
+  privacyZones: []
+
+features:
+  webSearch: true
+  imageGeneration: false
+  videoGeneration: false
+  mcp: true
+  skills: true
+  # Read answers aloud. Requires model.speak.
+  readAloud: false
+
+storage:
+  # Screenshots stay in memory unless you turn this on.
+  keepCaptures: false
+  historyLimitTurns: 200

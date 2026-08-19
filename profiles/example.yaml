@@ -1,0 +1,28 @@
+# Template profile. Copy it, rename it, point it at your gateway:
+#
+#   cp profiles/example.yaml profiles/mine.yaml
+#   DESKAGENT_PROFILE=mine
+#
+# Your copy is gitignored. This file is the only profile that is committed.
+#
+# There is no key field here on purpose. The key is read from DESKAGENT_API_KEY
+# so it cannot end up in a file you later share.
+
+name: example
+
+provider:
+  baseUrl: https://api.openai.com/v1
+  # Preferred: /v1/responses gives streaming, reasoning summaries, web search and
+  # tool calls through one endpoint. Falls back to /v1/chat/completions for
+  # gateways that only speak that.
+  api: responses
+  timeoutMs: 120000
+
+model:
+  chat: gpt-4.1
+  transcribe: whisper-1
+  speak: tts-1
+  # Set this to whatever image model your gateway exposes to enable image
+  # generation. Left empty, the feature stays disabled with a visible reason.
+  image: null
+  video: null

@@ -1,0 +1,31 @@
+# Secrets. The API key only ever comes from the environment.
+.env
+.env.*
+!.env.example
+
+# Profiles are per-user gateway config. Only the generic example is shared.
+profiles/*.yaml
+!profiles/example.yaml
+
+# Build output
+.vite/
+out/
+dist/
+node_modules/
+
+# Local state
+*.sqlite
+*.sqlite-journal
+audit.jsonl
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Tests
+coverage/
+playwright-report/
+test-results/

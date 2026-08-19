@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/*
+ * Graphite panel, one warm signal colour, mono for labels.
+ *
+ * IBM Plex is a deliberate pick, not a fallback: it is a technical typeface that
+ * stays legible at 13px in a narrow column, and its mono is metrically related to
+ * the sans so labels and values line up. Bundled through @fontsource so the app
+ * looks the same offline.
+ *
+ * `signal` is amber and means "look here" -- annotations, the thing being pointed
+ * at, anything asking for your attention. `active` is cyan and means the app is
+ * doing something. Two accents, each with one job; nothing else gets a colour.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-panel: #0e1113;
+  --color-raised: #16191c;
+  --color-sunken: #0a0c0d;
+  --color-line: #242a2e;
+  --color-line-strong: #333b41;
+
+  --color-ink: #e7e9ea;
+  --color-ink-dim: #a8b0b5;
+  --color-muted: #7c858b;
+
+  --color-signal: #f0a13a;
+  --color-signal-dim: #7a5320;
+  --color-active: #5ad1e6;
+  --color-danger: #e0574f;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* A panel is not a web page: no text selection drag, no rubber band. */
+  overflow: hidden;
+}
